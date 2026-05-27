@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hydra — Water Reminder</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+    }
+
+    .widget {
+      background: rgba(255,255,255,0.08);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 28px;
+      padding: 36px 32px;
+      width: 320px;
+      text-align: center;
+      box-shadow: 0 25px 50px rgba(0,0,0,0.4);
+    }
+
+    .title {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: rgba(255,255,255,0.5);
+      margin-bottom: 6px;
+    }
+
+    .app-name {
+      font-size: 28px;
+      font-weight: 700;
+      color: white;
+      margin-bottom: 28px;
+    }
+
+    /* Glass cup */
+    .cup-container {
+      position: relative;
+      width: 90px;
+      height: 110px;
+      margin: 0 auto 28px;
+    }
+
+    .cup {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 90px;
+      height: 110px;
+    }
+
+    .cup-body {
+      position: absolute;
+      bottom: 0;
+      left: 8px;
+      width: 74px;
+      height: 100px;
+      border: 3px solid rgba(255,255,255,0.6);
+      border-top: none;
+      border-radius: 0 0 16px 16px;
+      overflow: hidden;
+    }
+
+    .water-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: linear-gradient(180deg, rgba(56,189,248,0.7), rgba(14,165,233,0.9));
+      transition: height 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+      border-radius: 0 0 13px 13px;
+    }
+
+    .wave {
+      position: absolute;
+      top: -8px;
+      left: -10px;
+      width: 120%;
+      height: 20px;
+      background: rgba(56,189,248,0.5);
+      border-radius: 50%;
+      animation: wave 2s ease-in-out infinite;
+    }
+
+    @keyframes wave {
+      0%, 100% { transform: translateX(0) scaleY(1); }
+      50% { transform: translateX(-10px) scaleY(1.2); }
+    }
+
+    .cup-rim {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 90px;
+      height: 14px;
+      border: 3px solid rgba(255,255,255,0.6);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+    }
+
+    /* Stats */
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      gap: 10px;
+    }
+
+    .stat {
+      flex: 1;
+      background: rgba(255,255,255,0.08);
+      border-radius: 16px;
+      padding: 14px 10px;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: #38bdf8;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: rgba(255,255,255,0.5);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      background: rgba(255,255,255,0.1);
+      border-radius: 100px;
+      height: 8px;
+      margin-bottom: 8px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #818cf8);
+      border-radius: 100px;
+      transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .progress-label {
+      font-size: 12px;
+      color: rgba(255,255,255,0.45);
+      margin-bottom: 24px;
+      text-align: right;
+    }
+
+    /* Main button */
+    .drink-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #38bdf8, #818cf8);
+      border: none;
+      border-radius: 16px;
+      color: white;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s, opacity 0.15s;
+      margin-bottom: 12px;
+      letter-spacing: 0.02em;
+    }
+
+    .drink-btn:active { transform: scale(0.97); opacity: 0.9; }
+
+    /* Secondary buttons */
+    .secondary-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .sec-btn {
+      flex: 1;
+      padding: 10px 8px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      color: rgba(255,255,255,0.7);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .sec-btn:hover { background: rgba(255,255,255,0.14); }
+
+    /* Reminder status */
+    .reminder-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255,255,255,0.06);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+
+    .reminder-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      background: #4ade80;
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    .pulse-dot.off {
+      background: rgba(255,255,255,0.2);
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.3); }
+    }
+
+    .reminder-text {
+      font-size: 13px;
+      color: rgba(255,255,255,0.7);
+    }
+
+    .reminder-text span {
+      color: white;
+      font-weight: 600;
+    }
+
+    .toggle {
+      width: 38px;
+      height: 22px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 100px;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.2s;
+      border: none;
+    }
+
+    .toggle.on { background: #4ade80; }
+
+    .toggle-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      background: white;
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    .toggle.on .toggle-thumb { transform: translateX(16px); }
+
+    /* Logs */
+    .log-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: rgba(255,255,255,0.35);
+      text-align: left;
+      margin-bottom: 8px;
+    }
+
+    .log-list {
+      max-height: 80px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+
+    .log-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: rgba(255,255,255,0.5);
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .log-amount { color: #38bdf8; font-weight: 600; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: rgba(56,189,248,0.95);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 100px;
+      font-size: 14px;
+      font-weight: 600;
+      transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 100;
+      white-space: nowrap;
+    }
+
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Celebration */
+    .goal-badge {
+      display: none;
+      background: linear-gradient(135deg, #fbbf24, #f59e0b);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: white;
+      margin-bottom: 12px;
+      animation: celebrate 0.5s ease;
+    }
+
+    @keyframes celebrate {
+      0% { transform: scale(0.8); }
+      60% { transform: scale(1.05); }
+      100% { transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="toast" id="toast">💧 Logged!</div>
+
+<div class="widget">
+  <div class="title">Daily Tracker</div>
+  <div class="app-name">Hydra 💧</div>
+
+  <!-- Cup visual -->
+  <div class="cup-container">
+    <div class="cup-body">
+      <div class="water-fill" id="waterFill" style="height:0%">
+        <div class="wave"></div>
+      </div>
+    </div>
+    <div class="cup-rim"></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat">
+      <div class="stat-value" id="consumed">0</div>
+      <div class="stat-label">ml today</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="glasses">0</div>
+      <div class="stat-label">glasses</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="remaining">2500</div>
+      <div class="stat-label">ml left</div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap">
+    <div class="progress-bar" id="progressBar" style="width:0%"></div>
+  </div>
+  <div class="progress-label" id="progressLabel">0% of daily goal</div>
+
+  <!-- Goal badge -->
+  <div class="goal-badge" id="goalBadge">🎉 Daily goal reached! Amazing!</div>
+
+  <!-- Main button -->
+  <button class="drink-btn" onclick="logWater(250)">+ Drink 250ml</button>
+
+  <!-- Secondary buttons -->
+  <div class="secondary-row">
+    <button class="sec-btn" onclick="logWater(150)">+ 150ml</button>
+    <button class="sec-btn" onclick="logWater(500)">+ 500ml</button>
+    <button class="sec-btn" onclick="undoLast()">↩ Undo</button>
+  </div>
+
+  <!-- Reminder toggle -->
+  <div class="reminder-status">
+    <div class="reminder-left">
+      <div class="pulse-dot" id="pulseDot"></div>
+      <div class="reminder-text">
+        Next reminder in <span id="nextReminder">30 min</span>
+      </div>
+    </div>
+    <button class="toggle on" id="reminderToggle" onclick="toggleReminder()">
+      <div class="toggle-thumb"></div>
+    </button>
+  </div>
+
+  <!-- Log -->
+  <div class="log-title">Today's log</div>
+  <div class="log-list" id="logList">
+    <div style="font-size:12px;color:rgba(255,255,255,0.25);text-align:center;padding:8px 0;">No entries yet</div>
+  </div>
+</div>
+
+<script>
+  const GOAL = 2500;
+  let consumed = 0;
+  let log = [];
+  let reminderOn = true;
+  let reminderInterval = null;
+  let countdown = 30;
+
+  function logWater(amount) {
+    consumed += amount;
+    log.unshift({ amount, time: now() });
+    update();
+    showToast(`+${amount}ml logged 💧`);
+    if (consumed >= GOAL) celebrate();
+  }
+
+  function undoLast() {
+    if (log.length === 0) return;
+    const last = log.shift();
+    consumed = Math.max(0, consumed - last.amount);
+    update();
+    showToast(`Removed ${last.amount}ml`);
+  }
+
+  function update() {
+    const pct = Math.min((consumed / GOAL) * 100, 100);
+    const glasses = Math.floor(consumed / 250);
+    const left = Math.max(GOAL - consumed, 0);
+
+    document.getElementById('consumed').textContent = consumed;
+    document.getElementById('glasses').textContent = glasses;
+    document.getElementById('remaining').textContent = left;
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressLabel').textContent = Math.round(pct) + '% of daily goal';
+    document.getElementById('waterFill').style.height = pct + '%';
+
+    const logList = document.getElementById('logList');
+    if (log.length === 0) {
+      logList.innerHTML = '<div style="font-size:12px;color:rgba(255,255,255,0.25);text-align:center;padding:8px 0;">No entries yet</div>';
+    } else {
+      logList.innerHTML = log.map(e =>
+        `<div class="log-item"><span>${e.time}</span><span class="log-amount">+${e.amount}ml</span></div>`
+      ).join('');
+    }
+  }
+
+  function celebrate() {
+    const badge = document.getElementById('goalBadge');
+    badge.style.display = 'block';
+  }
+
+  function toggleReminder() {
+    reminderOn = !reminderOn;
+    const btn = document.getElementById('reminderToggle');
+    const dot = document.getElementById('pulseDot');
+    btn.classList.toggle('on', reminderOn);
+    dot.classList.toggle('off', !reminderOn);
+    document.getElementById('nextReminder').textContent = reminderOn ? '30 min' : 'off';
+    if (reminderOn) startCountdown();
+    else { clearInterval(reminderInterval); countdown = 30; }
+  }
+
+  function startCountdown() {
+    clearInterval(reminderInterval);
+    countdown = 30;
+    reminderInterval = setInterval(() => {
+      countdown--;
+      document.getElementById('nextReminder').textContent = countdown + ' min';
+      if (countdown <= 0) {
+        showToast('💧 Time to drink some water!');
+        countdown = 30;
+      }
+    }, 60000);
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function now() {
+    const d = new Date();
+    return d.getHours().toString().padStart(2,'0') + ':' + d.getMinutes().toString().padStart(2,'0');
+  }
+
+  startCountdown();
+</script>
+</body>
+</html>
